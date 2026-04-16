@@ -166,9 +166,7 @@ def place_element_oriented(
         @ _mat_rot_x(rx)
         @ _mat_translate(-cx, -cy, 0.0)
     )
-    ifcopenshell.api.run("geometry.edit_object_placement", m, product=el,
-    matrix=np.array([[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]], dtype=float))
-
+    ifcopenshell.api.run("geometry.edit_object_placement", m, product=el, matrix=m44)
 
     if relative_to:
         ifcopenshell.api.run("spatial.assign_container", m, product=el, relating_structure=relative_to)
