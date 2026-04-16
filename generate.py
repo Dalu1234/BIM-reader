@@ -123,7 +123,7 @@ def place_element(m, el, x, y, z, relative_to=None):
 
     if relative_to:
         ifcopenshell.api.run("spatial.assign_container", m, 
-            product=el, relating_structure=relative_to)
+            products=el, relating_structure=relative_to)
 
 
 def _mat_rot_x(rad):
@@ -169,7 +169,7 @@ def place_element_oriented(
     ifcopenshell.api.run("geometry.edit_object_placement", m, product=el, matrix=m44)
 
     if relative_to:
-        ifcopenshell.api.run("spatial.assign_container", m, product=el, relating_structure=relative_to)
+        ifcopenshell.api.run("spatial.assign_container", m, products=el, relating_structure=relative_to)
 
 
 def fixture_orientation_adjustments(fname, fclass, plan_rot_z=0.0):
