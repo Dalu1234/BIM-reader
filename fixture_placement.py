@@ -191,7 +191,7 @@ def plan_positions(
             fw, fd = float(fw), float(fd)
             bbed = next((o for o in out if "bed" in o["fname"].lower()), None)
             if bbed:
-                nax = bbed["ax"] + bbed["fw"] - fw - 0.08
+                nax = bbed["ax"] + bbed["fw"] + 0.10 # Offset from bed
                 nay = bbed["ay"]
                 nax = _clamp(nax, inner_lo_x, inner_hi_x - fw)
                 add(fname, fw, fd, fh, fcolor, fclass, nax, nay, bbed.get("plan_rot_z", 0))

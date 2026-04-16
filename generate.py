@@ -34,8 +34,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # ── Color palette ────────────────────────────────────────────────────────────
 
 COLORS = {
-    "ext_wall":     (0.92, 0.87, 0.78, 0.0),
-    "int_wall":     (0.95, 0.95, 0.93, 0.0),
+    "ext_wall":     (0.95, 0.92, 0.85, 0.0),
+    "int_wall":     (0.98, 0.98, 0.96, 0.0),
     "floor":        (0.75, 0.72, 0.68, 0.0),
     "roof":         (0.55, 0.50, 0.45, 0.0),
     "door":         (0.55, 0.35, 0.17, 0.0),
@@ -116,10 +116,11 @@ def box_rep(m, body, w, d, h):
     rep = m.createIfcShapeRepresentation(body, "Body", "SweptSolid", [solid])
     return m.createIfcProductDefinitionShape(None, None, [rep]), rep
 
-def place_element(m, el, x, y, z):
+def place_element(m, el, x, y, z, relative_to=None):
     """Set element placement via matrix."""
     ifcopenshell.api.run("geometry.edit_object_placement", m, product=el,
-        matrix=np.array([[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]], dtype=float))
+        matrix=np.array([[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]], dtype=float),
+        relative_to=relative_to)
 
 
 def _mat_rot_x(rad):
@@ -143,7 +144,7 @@ def _mat_translate(tx, ty, tz):
 
 
 def place_element_oriented(
-    m, el, ax, ay, z, fw, fd, rot_z_deg=0.0, rot_x_deg=0.0
+    m, el, ax, ay, z, fw, fd, rot_z_deg=0.0, rot_x_deg=0.0, relative_to=None
 ):
     """
     Place a product whose box footprint is fw x fd on the floor at (ax, ay),
@@ -162,7 +163,8 @@ def place_element_oriented(
         @ _mat_rot_x(rx)
         @ _mat_translate(-cx, -cy, 0.0)
     )
-    ifcopenshell.api.run("geometry.edit_object_placement", m, product=el, matrix=m44)
+    ifcopenshell.api.run("geometry.edit_object_placement", m, product=el, matrix=m44,
+                         relative_to=relative_to)
 
 
 def fixture_orientation_adjustments(fname, fclass, plan_rot_z=0.0):
@@ -469,7 +471,8 @@ def generate_ifc(spec, output_path=None):
                             [vy,  vx, 0, dy],
                             [0,   0,  1, elev],
                             [0,   0,  0, 1]], dtype=float)
-                        ifcopenshell.api.run("geometry.edit_object_placement", m, product=door, matrix=mat)
+                        ifcopenshell.api.run("geometry.edit_object_placement", m, product=door, matrix=mat,
+                                             relative_to=storey)
                         color_rep(m, drep, "door")
                         ifcopenshell.api.run("spatial.assign_container", m, products=[door], relating_structure=storey)
                 except Exception as e:
@@ -478,7 +481,7 @@ def generate_ifc(spec, output_path=None):
             # Window on exterior walls
             if w["is_exterior"]:
                 wlen = math.sqrt((p2[0]-p1[0])**2 + (p2[1]-p1[1])**2)
-                if wlen >= 2.5:
+                if wlen >= 1.2:
                     win = ifcopenshell.api.run("root.create_entity", m, ifc_class="IfcWindow", name="Window")
                     try:
                         window_width = float(grounding["openings"].get("window_width", 1.4) or 1.4)
@@ -501,7 +504,8 @@ def generate_ifc(spec, output_path=None):
                                 [vy,  vx, 0, wy],
                                 [0,   0,  1, elev + 0.9],
                                 [0,   0,  0, 1]], dtype=float)
-                            ifcopenshell.api.run("geometry.edit_object_placement", m, product=win, matrix=mat)
+                            ifcopenshell.api.run("geometry.edit_object_placement", m, product=win, matrix=mat,
+                                                 relative_to=storey)
                             color_rep(m, wrep, "window")
                             ifcopenshell.api.run("spatial.assign_container", m, products=[win], relating_structure=storey)
                     except Exception as e:
@@ -525,7 +529,7 @@ def generate_ifc(spec, output_path=None):
                 context=body, depth=0.2, polyline=slab_outline)
             if srep:
                 ifcopenshell.api.run("geometry.assign_representation", m, product=slab, representation=srep)
-                place_element(m, slab, rx, ry, elev - 0.2)
+                place_element(m, slab, rx, ry, elev - 0.2, relative_to=storey)
                 color_rep(m, srep, "floor")
                 ifcopenshell.api.run("spatial.assign_container", m, products=[slab], relating_structure=storey)
 
@@ -535,7 +539,7 @@ def generate_ifc(spec, output_path=None):
                 duct_w = rw - 0.6
                 dshape, drep = box_rep(m, body, duct_w, 0.4, 0.15)
                 ifcopenshell.api.run("geometry.assign_representation", m, product=duct, representation=dshape)
-                place_element(m, duct, rx + 0.3, ry + rd/2 - 0.2, elev + ceil_h - 0.2)
+                place_element(m, duct, rx + 0.3, ry + rd/2 - 0.2, elev + ceil_h - 0.2, relative_to=storey)
                 color_rep(m, drep, "duct")
                 ifcopenshell.api.run("spatial.assign_container", m, products=[duct], relating_structure=storey)
 
@@ -545,7 +549,7 @@ def generate_ifc(spec, output_path=None):
                 pipe_len = rd - 0.6
                 pshape, prep = box_rep(m, body, 0.05, pipe_len, 0.05)
                 ifcopenshell.api.run("geometry.assign_representation", m, product=pipe, representation=pshape)
-                place_element(m, pipe, rx + 0.3, ry + 0.3, elev + 0.1)
+                place_element(m, pipe, rx + 0.3, ry + 0.3, elev + 0.1, relative_to=storey)
                 color_rep(m, prep, "pipe")
                 ifcopenshell.api.run("spatial.assign_container", m, products=[pipe], relating_structure=storey)
 
@@ -627,7 +631,7 @@ def generate_ifc(spec, output_path=None):
                         representation=fshape,
                     )
                 rz, rx = fixture_orientation_adjustments(fname, fclass, plan_rz)
-                place_element_oriented(m, el, ax, ay, elev, fw, fd, rz, rx)
+                place_element_oriented(m, el, ax, ay, elev, fw, fd, rz, rx, relative_to=storey)
                 color_rep(m, frep, fcolor)
                 ifcopenshell.api.run(
                     "spatial.assign_container",
@@ -646,12 +650,13 @@ def generate_ifc(spec, output_path=None):
             roof = ifcopenshell.api.run("root.create_entity", m, ifc_class="IfcRoof", name="Roof")
             rw = max_x - min_x
             rd = max_y - min_y
-            roof_outline = [(0,0),(rw,0),(rw,rd),(0,rd),(0,0)]
+            overhang = 0.45
+            roof_outline = [(-overhang,-overhang),(rw+overhang,-overhang),(rw+overhang,rd+overhang),(-overhang,rd+overhang),(-overhang,-overhang)]
             rrep = ifcopenshell.api.run("geometry.add_slab_representation", m,
                 context=body, depth=0.25, polyline=roof_outline)
             if rrep:
                 ifcopenshell.api.run("geometry.assign_representation", m, product=roof, representation=rrep)
-                place_element(m, roof, min_x, min_y, elev + ceil_h)
+                place_element(m, roof, min_x, min_y, elev + ceil_h, relative_to=storey)
                 color_rep(m, rrep, "roof")
                 ifcopenshell.api.run("spatial.assign_container", m, products=[roof], relating_structure=storey)
 

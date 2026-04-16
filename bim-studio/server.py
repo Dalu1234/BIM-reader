@@ -722,6 +722,7 @@ ROOM COORDINATE RULES — CRITICAL:
 - Example: Room A at y=0, depth=4 and Room B at y=4 share their north/south wall
 - ALL rooms in the same row MUST have the same depth so their walls align
 - There must be NO gaps between rooms — every room edge must touch another room or the building perimeter
+- CIRCULATION: Real buildings MUST have hallways, corridors, or foyers. Do not connect bedrooms directly to kitchens; use hallways for circulation.
 - Think of it as a grid: rooms tile together like a spreadsheet with no empty cells
 - height = floor-to-ceiling in metres (2.7 residential, 3.0+ commercial)
 
@@ -733,6 +734,7 @@ ROOM LAYOUT STRATEGY:
 5. Public rooms (living, kitchen, dining) go in one row
 6. Corridors/hallways span the full building width as their own row
 7. Private rooms (bedrooms, bathrooms) go in another row
+8. MULTI-FLOOR: Ensure stairs are located in a hallway area and that floor footprints align roughly (stairs at same x,y).
 8. Every room gets exterior=true if it touches the building perimeter
 
 ARCHITECTURE STYLE (metadata) — REQUIRED when the user names a style:
