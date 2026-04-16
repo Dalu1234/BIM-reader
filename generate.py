@@ -119,8 +119,11 @@ def box_rep(m, body, w, d, h):
 def place_element(m, el, x, y, z, relative_to=None):
     """Set element placement via matrix."""
     ifcopenshell.api.run("geometry.edit_object_placement", m, product=el,
-        matrix=np.array([[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]], dtype=float),
-        relative_to=relative_to)
+        matrix=np.array([[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]], dtype=float))
+
+if relative_to:
+    ifcopenshell.api.run("spatial.assign_container", m, 
+        product=el, relating_structure=relative_to)
 
 
 def _mat_rot_x(rad):
@@ -163,8 +166,12 @@ def place_element_oriented(
         @ _mat_rot_x(rx)
         @ _mat_translate(-cx, -cy, 0.0)
     )
-    ifcopenshell.api.run("geometry.edit_object_placement", m, product=el, matrix=m44,
-                         relative_to=relative_to)
+    ifcopenshell.api.run("geometry.edit_object_placement", m, product=el,
+    matrix=np.array([[1,0,0,x],[0,1,0,y],[0,0,1,z],[0,0,0,1]], dtype=float))
+
+
+    if relative_to:
+        ifcopenshell.api.run("spatial.assign_container", m, product=el, relating_structure=relative_to)
 
 
 def fixture_orientation_adjustments(fname, fclass, plan_rot_z=0.0):
